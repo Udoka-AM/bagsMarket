@@ -13,6 +13,7 @@ import { JobsModule } from "./jobs/jobs.module";
 import { LaunchesModule } from "./launches/launches.module";
 import { ProfilesModule } from "./profiles/profiles.module";
 import { SignalsModule } from "./signals/signals.module";
+import { SocialModule } from "./social/social.module";
 import { SolanaModule } from "./solana/solana.module";
 
 @Module({
@@ -59,6 +60,7 @@ import { SolanaModule } from "./solana/solana.module";
     LaunchesModule,
     ClaimsModule,
     SignalsModule,
+    SocialModule,
     SolanaModule,
     JobsModule
   ],
