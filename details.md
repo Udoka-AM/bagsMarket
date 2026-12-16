@@ -1,5 +1,57 @@
 # Details
 
+> ## ⛔ Project closed — 16 December 2026
+>
+> Development stopped here. Not because the build went wrong — the code is
+> sound and CI was green on the final commit — but because the market it targets
+> turned out not to be there.
+>
+> **Why.** Bags earned about **$120,000 in fees over the trailing 30 days**,
+> ranking **#18 of 261 launchpads** tracked by DefiLlama and holding **0.18% of
+> the category**. pump.fun holds 52.1% at $34.4M. Bags' November 2026 fees were
+> **1.4% of its own August 2025 peak**, against 25.6% for pump.fun over the same
+> stretch — and a launchpad called Montra, which barely existed months earlier,
+> earned 44× Bags' fees in the same window. So this is not a memecoin-cycle
+> downturn that a better tool could ride out; the category is healthy and new
+> entrants are winning. It is a Bags-specific collapse in distribution, which no
+> third-party analytics or tooling layer can fix.
+>
+> A market-intelligence product needs a market with activity to read. At 0.18%
+> share there is not enough signal to be intelligent about, and no plausible
+> revenue on the other side of it.
+>
+> **What was considered and rejected.** A pivot to a treasury / fee-routing
+> layer on top of Bags' fee-share primitive — their genuinely best tech. Killed
+> by the same arithmetic: capturing a tenth of every fee stream on the entire
+> protocol would be roughly $12K/month. The same product built
+> launchpad-agnostic, against pump.fun and newer entrants, remains viable — but
+> that is a different project and shares almost no code with this one beyond
+> the claim lifecycle.
+>
+> **What is worth keeping.** The claim lifecycle in `apps/api/src/bags/` and the
+> `BagsPort` interface are the reusable parts; the port boundary was written so
+> the SDK's Meteora types never spread, which also means it ports cleanly to
+> another launchpad. The ES256 JWKS verification, the fail-closed CORS, the
+> BullMQ durable-row-before-queue pattern, and the lockfile discipline in
+> `scripts/lock-*.sh` are all transferable and were each learned the hard way —
+> see Traps below before repeating any of them elsewhere.
+>
+> **What this is not.** Nothing here is blocked, broken, or half-migrated. The
+> outstanding items in the Outstanding section are genuinely unstarted, not
+> abandoned mid-flight.
+>
+> **Running the tests.** Both suites are integration suites and need a database:
+> `npm test` fails fast with `TEST_DATABASE_URL is not set` on a cold checkout.
+> The sequence is `docker compose up -d postgres`, then `TEST_DATABASE_URL`
+> pointing at `localhost:54322` (see `packages/db/README.md`), then `npm test`.
+> This was *not* re-verified on 16 Dec 2026 — Docker was not running on the
+> machine and the project was being closed, so the last known-green run is CI on
+> commit `cd54f9b`. Treat "56 tests pass" as true as of that commit, not as of
+> today.
+>
+> See **Loose ends at close** at the bottom of this file for the actions that
+> still need a human.
+
 Working context for bagsMarkets: what exists, why it was built that way, and the
 traps that have already caught us once. Written so a new session — or a new
 engineer — can pick this up without re-deriving anything.
@@ -527,3 +579,59 @@ Phase 3; claiming is built but **the real broadcast is unverified** — it needs
 wallet with an actual claimable position, which the signed-in wallet does not
 have. SPL token balances are not read, only SOL. `/jobs` is not scoped to a
 profile. No deployment exists.
+
+---
+
+## Loose ends at close
+
+Recorded 16 December 2026. These need a human; none of them block reading or
+running the code.
+
+### 1. Unmerged work on origin from another author
+
+`origin/main` carries one commit that local `main` does not:
+
+    309b377  Add SocialModule with JSON helpers for RapidAPI responses
+    clement <clementakhimien25@gmail.com>  —  11 Sep 2026
+
+It adds `apps/api/src/social/` (RapidAPI client, parsers, controller, 3,235
+lines) and — importantly — **a `bun.lock` of 2,620 lines**. This repo is an npm
+workspaces monorepo whose lockfile discipline is load-bearing; `scripts/lock-check.sh`
+exists because reconciling a lockfile against a stale tree broke CI three times.
+A second lockfile from a different package manager will reintroduce exactly that
+class of failure.
+
+Local `main` is purely behind — zero local commits ahead — so this is a
+fast-forward, not a conflict. **Decide before merging:** whether the SocialModule
+is wanted at all now the project is closed, and if so, whether `bun.lock` is
+deleted as part of the merge.
+
+### 2. Credentials to rotate or revoke
+
+The database password, the Bags API key, the Helius key, and a GitHub token all
+passed through a chat transcript in plain text. Nothing is exposed — `.env.local`
+is gitignored and that was verified — but with the project closed, **revoking is
+better than rotating**. The GitHub token is the highest-reach of the four and was
+never confirmed rotated.
+
+### 3. Hosted infrastructure still running
+
+The Supabase project is still live and still billing if it is on a paid tier.
+Pausing it preserves the schema and the six migrations; deleting it does not.
+Given the migrations are all committed under `packages/db/migrations/`, the
+schema is reproducible either way — but **pause rather than delete** unless the
+data is certainly unwanted.
+
+### 4. CAPTCHA left enforced
+
+Bot protection is enabled in the Supabase dashboard while the local site key is
+empty, and hCaptcha rejects `localhost` outright. **Local sign-in does not work
+and will not until it is turned off.** Anyone who clones this and tries to sign
+in will hit that wall first, with a misleading error.
+
+### 5. Stale iCloud copy
+
+A `bagsMarkets` folder may still exist in iCloud Drive from before the move to
+`~/dev`, holding source and a `.env.local` full of live keys. iCloud corrupting
+`node_modules` is what forced the move. Worth deleting — and it matters more now
+that the keys in it are being revoked rather than rotated.
