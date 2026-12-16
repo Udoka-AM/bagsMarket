@@ -587,24 +587,26 @@ profile. No deployment exists.
 Recorded 16 December 2026. These need a human; none of them block reading or
 running the code.
 
-### 1. Unmerged work on origin from another author
+### 1. Two lockfiles now coexist
 
-`origin/main` carries one commit that local `main` does not:
+Commit `309b377` ("Add SocialModule with JSON helpers for RapidAPI responses",
+clement <clementakhimien25@gmail.com>, 11 Sep 2026) was fast-forwarded into
+`main` on 16 Dec 2026. It adds `apps/api/src/social/` — a RapidAPI client,
+parsers, controller and service — and **a `bun.lock` of 2,620 lines** alongside
+the existing `package-lock.json`.
 
-    309b377  Add SocialModule with JSON helpers for RapidAPI responses
-    clement <clementakhimien25@gmail.com>  —  11 Sep 2026
+**This does not break CI.** The workflow runs `npm run lock:check` then `npm ci`
+and never reads `bun.lock`. The actual risk is narrower: `bun.lock` is committed
+and not gitignored, so anyone who runs `bun install` resolves dependencies from
+a file CI never validates, and the two will drift apart silently. That is a
+confusion trap for the next person, not a live failure.
 
-It adds `apps/api/src/social/` (RapidAPI client, parsers, controller, 3,235
-lines) and — importantly — **a `bun.lock` of 2,620 lines**. This repo is an npm
-workspaces monorepo whose lockfile discipline is load-bearing; `scripts/lock-check.sh`
-exists because reconciling a lockfile against a stale tree broke CI three times.
-A second lockfile from a different package manager will reintroduce exactly that
-class of failure.
+**Still open:** whether the SocialModule is wanted now the project is closed, and
+whether `bun.lock` should be deleted or the repo should commit to bun. Nothing
+forces the decision — it is recorded here so it is not mistaken for intent.
 
-Local `main` is purely behind — zero local commits ahead — so this is a
-fast-forward, not a conflict. **Decide before merging:** whether the SocialModule
-is wanted at all now the project is closed, and if so, whether `bun.lock` is
-deleted as part of the merge.
+That commit also adds `RAPIDAPI_KEY` to `.env.example` — a fifth credential to
+account for in the revocation list below, if it was ever populated locally.
 
 ### 2. Credentials to rotate or revoke
 
